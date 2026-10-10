@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion PPT: turn files into moving presentations, plus free PDF tools</title>
+<meta name="description" content="Turn a PDF, Word or PowerPoint file into an animated presentation, and use free PDF tools. Runs in your browser, no signup.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+@property --n{syntax:'<integer>';inherits:false;initial-value:0}
+:root{--ink:#0d2b33;--mist:#e9f0f1;--sig:#ffb000;--line:#c7d6d9}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:400 1rem/1.55 "Bricolage Grotesque",system-ui,sans-serif;color:var(--ink);background:var(--mist);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,main,footer{max-width:72rem;margin:0 auto;padding:1rem 1.2rem}
+header{display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:800;font-size:1.25rem;letter-spacing:-.02em}
+nav a{color:inherit;margin-left:1rem}
+.hero{display:grid;gap:2rem;padding-top:1.5rem}
+@media(min-width:860px){.hero{grid-template-columns:1fr 1.1fr;align-items:center;padding-top:3rem}}
+h1{margin:0 0 1rem;font-size:clamp(2.6rem,7vw,5rem);line-height:.98;letter-spacing:-.035em;font-weight:800}
+h1 span{display:block;animation:up .9s cubic-bezier(.2,.7,.2,1) both}
+.lead{font-size:1.15rem;max-width:34rem;margin:0 0 1.2rem}
+.btn{display:inline-block;font-weight:700;background:var(--ink);color:#fff;text-decoration:none;border-radius:12px;padding:.85rem 1.3rem;margin:0 .5rem .5rem 0}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+.demo{position:relative;aspect-ratio:16/10;border-radius:22px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 20px 50px -25px rgba(13,43,51,.5)}
+.tag{position:absolute;top:.8rem;left:1rem;z-index:2;font-weight:700;font-size:.85rem}
+.tag span{position:absolute;white-space:nowrap}
+.t1{animation:bf 9s infinite}.t2{opacity:0;animation:af 9s infinite;color:var(--sig)}
+.s{position:absolute;inset:0;padding:12% 9% 6%}
+.before{display:grid;align-content:center;gap:.8rem;animation:bf 9s infinite}
+.before i{display:block;height:.9rem;border-radius:4px;background:#d5dde0}
+.before .h{height:1.6rem;width:55%;background:#aebcc1}.before .w{width:60%}
+.after{display:flex;flex-direction:column;justify-content:center;gap:.5rem;background:linear-gradient(120deg,#0d2b33,#1c4a58,#0d2b33);background-size:220% 220%;color:#f2f7f7;opacity:0;animation:af 9s infinite,drift 12s ease infinite}
+.after b{font-size:clamp(1.3rem,3.4vw,2.2rem);letter-spacing:-.02em}
+.n{font-size:clamp(2.8rem,9vw,5.5rem);font-weight:800;line-height:1;color:var(--sig);counter-reset:n var(--n);animation:cnt 9s infinite .25s}
+.n:after{content:counter(n) "%"}
+.after ul{margin:0;padding:0;list-style:none;display:grid;gap:.3rem;font-size:clamp(.9rem,2vw,1.2rem)}
+.a{opacity:0;animation:rs 9s infinite calc(var(--i)*.25s)}
+@keyframes bf{0%,36%{opacity:1;transform:none}44%,100%{opacity:0;transform:scale(.96)}}
+@keyframes af{0%,40%{opacity:0}46%,94%{opacity:1}100%{opacity:0}}
+@keyframes rs{0%,46%{opacity:0;transform:translateY(18px)}54%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes cnt{0%,46%{--n:0;opacity:0}56%,92%{--n:87;opacity:1}100%{--n:87;opacity:0}}
+@keyframes drift{50%{background-position:100% 50%}}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+h2{font-size:clamp(1.6rem,3.5vw,2.4rem);letter-spacing:-.02em;margin:2.5rem 0 1rem}
+.grid{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))}
+.tool{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;padding:1rem 1.1rem;color:inherit;text-decoration:none;transition:transform .2s,border-color .2s}
+.tool:hover{transform:translateY(-3px);border-color:var(--ink)}
+.tool b{display:block}.tool span{font-size:.92rem;opacity:.75}
+.tool.big{background:var(--ink);color:#fff;grid-column:1/-1}
+.soon{display:flex;flex-wrap:wrap;gap:.5rem;padding:0;list-style:none}
+.soon li{border:1px dashed #8fb0b8;border-radius:999px;padding:.3rem .8rem;font-size:.9rem}
+.note{font-size:.9rem;opacity:.75}
+@media(prefers-reduced-motion:reduce){h1 span,.a,.n,.t2,.after{animation:none;opacity:1;transform:none}.n{--n:87}.before,.t1{display:none}.tool{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="brand">Motion PPT</div><nav><a href="/motion.html">Motion deck</a><a href="/tools.html">PDF tools</a></nav></header>
+<main>
+<section class="hero">
+<div>
+<h1><span style="animation-delay:.05s">Your slides,</span><span style="animation-delay:.25s">now in</span><span style="animation-delay:.45s">motion.</span></h1>
+<p class="lead">Drop a PDF, Word or PowerPoint file and watch it turn into a moving presentation. Free, no signup, and your file stays on your device.</p>
+<a class="btn" href="/motion.html">Make a motion deck</a><a class="btn alt" href="/tools.html">Free PDF tools</a>
+</div>
+<div class="demo" aria-hidden="true">
+<div class="tag"><span class="t1">Before: a plain slide</span><span class="t2">After: Motion PPT</span></div>
+<div class="s before"><i class="h"></i><i></i><i></i><i class="w"></i></div>
+<div class="s after"><b class="a" style="--i:0">Sales grew</b><div class="n"></div><ul><li class="a" style="--i:2">Mobile led the gains</li><li class="a" style="--i:3">New users doubled</li><li class="a" style="--i:4">Churn fell again</li></ul></div>
+</div>
+</section>
+
+<h2>Everything in one place</h2>
+<div class="grid">
+<a class="tool big" href="/motion.html"><b>Motion deck</b><span>Turn a PDF, DOCX, PPTX or pasted text into an animated presentation, with three styles and optional AI.</span></a>
+<a class="tool" href="/tools.html#merge"><b>Merge PDF</b><span>Join PDFs into one file.</span></a>
+<a class="tool" href="/tools.html#split"><b>Split PDF</b><span>Cut a PDF by page ranges.</span></a>
+<a class="tool" href="/tools.html#remove"><b>Remove pages</b><span>Delete pages you do not need.</span></a>
+<a class="tool" href="/tools.html#extract"><b>Extract or reorder pages</b><span>Keep and reorder pages.</span></a>
+<a class="tool" href="/tools.html#rotate"><b>Rotate PDF</b><span>Fix sideways pages.</span></a>
+<a class="tool" href="/tools.html#numbers"><b>Add page numbers</b><span>Number every page.</span></a>
+<a class="tool" href="/tools.html#mark"><b>Add watermark</b><span>Stamp text on every page.</span></a>
+<a class="tool" href="/tools.html#img2pdf"><b>Image to PDF</b><span>JPG, PNG or WebP into a PDF.</span></a>
+<a class="tool" href="/tools.html#pdf2jpg"><b>PDF to JPG</b><span>Save each page as an image.</span></a>
+</div>
+<h2>Coming soon</h2>
+<ul class="soon"><li>Compress PDF</li><li>OCR PDF</li><li>Protect PDF</li><li>Unlock PDF</li><li>Sign PDF</li><li>Edit PDF</li><li>Crop PDF</li><li>Compare PDF</li><li>Redact PDF</li><li>Repair PDF</li><li>Scan to PDF</li><li>Word to PDF</li><li>PowerPoint to PDF</li><li>PDF to Word</li><li>PDF to PowerPoint</li><li>PDF to Excel</li></ul>
+<p class="note">PDF tools run in your browser, so your files are never uploaded. The optional AI mode in Motion deck sends only extracted text to an AI provider.</p>
+</main>
+<footer><p class="note">© 2026 Motion PPT. All rights reserved.</p></footer>
+</body>
+</html>
