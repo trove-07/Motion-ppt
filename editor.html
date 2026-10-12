@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edit PDF online free: add text, sign and redact | Motion PPT</title>
+<meta name="description" content="Add text, cover or redact areas, and add your signature to a PDF. Runs in your browser, so your file is not uploaded.">
+<meta property="og:title" content="Edit PDF online free | Motion PPT">
+<style>
+:root{--ink:#3c3c3c;--mist:#f2f2f2;--line:#d9d9d9}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:400 1rem/1.55 "Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:radial-gradient(34rem 26rem at 90% 0,#d4d4d4cc,transparent 70%),radial-gradient(30rem 24rem at 5% 100%,#bdbdbdaa,transparent 70%),var(--mist) fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,main,footer{max-width:68rem;margin:0 auto;padding:1rem 1.2rem}
+header{display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:800;font-size:1.25rem;letter-spacing:-.02em;color:inherit;text-decoration:none}
+nav a{color:inherit;margin-left:1rem}
+h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.03em;margin:.5rem 0}
+.n{font-size:.9rem;opacity:.75;margin:.3rem 0}
+.glass{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.8);border-radius:18px;box-shadow:0 18px 50px -22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.9)}
+.drop{position:relative;display:grid;place-items:center;text-align:center;border:2px dashed #a3a3a3;border-radius:14px;padding:1.6rem 1rem;cursor:pointer;background:rgba(255,255,255,.55)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.6rem .8rem;margin:.8rem 0}
+button,select,input[type=number]{font:inherit;border:1px solid var(--line);background:rgba(255,255,255,.8);border-radius:10px;padding:.4rem .8rem;cursor:pointer;color:inherit}
+input[type=number]{width:4.5rem;cursor:text}input[type=color]{width:2.6rem;height:2.2rem;padding:0;border:1px solid var(--line);border-radius:8px}
+button[aria-pressed=true],.go{background:var(--ink);color:#fff;border-color:var(--ink)}
+.go{font-weight:700}
+#wrap{overflow:auto;max-width:100%;padding:.5rem;text-align:center}
+#stage{position:relative;display:inline-block;box-shadow:0 20px 50px -25px rgba(0,0,0,.6);background:#fff;text-align:left}
+#cv{display:block}
+#ov{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+.an{position:absolute;pointer-events:none;white-space:pre}
+.an.white{background:#fff;outline:1px dashed #999}.an.red{background:#000}
+.ti{position:absolute;min-width:9rem;border:1px dashed #555;background:rgba(255,255,255,.85);font-family:Helvetica,Arial,sans-serif;padding:0}
+#st{min-height:1.5em}.bad{font-weight:700}
+dialog{border:1px solid var(--line);border-radius:16px;padding:1rem}
+#sc{border:1px solid var(--line);border-radius:10px;touch-action:none;background:#fff;max-width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #666;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">Motion PPT</a><nav><a href="/motion.html">Motion deck</a><a href="/tools.html">PDF tools</a></nav></header>
+<main>
+<h1>Edit PDF</h1>
+<p class="n">Add text, cover or redact areas, and add a signature. Everything runs in your browser, so your file is not uploaded.</p>
+<label class="drop glass" id="drop"><b>Choose a PDF or drop it here</b><input type="file" id="f" accept=".pdf"></label>
+<p id="st" role="status" aria-live="polite"></p>
+<div id="ui" hidden>
+<div class="bar glass">
+<button data-m="text" aria-pressed="true" type="button">Add text</button>
+<button data-m="white" aria-pressed="false" type="button">Cover with white</button>
+<button data-m="red" aria-pressed="false" type="button">Redact (black box)</button>
+<button data-m="sig" aria-pressed="false" type="button">Place signature</button>
+<button id="mksig" type="button">Draw signature</button>
+<label>Size <input id="sz" type="number" value="16" min="6" max="96"></label>
+<label>Colour <input id="col" type="color" value="#000000"></label>
+<select id="fnt" aria-label="Font"><option value="h">Helvetica</option><option value="t">Times</option><option value="c">Courier</option></select>
+<button id="undo" type="button">Undo</button>
+</div>
+<div class="bar glass"><button id="pv" type="button">Previous page</button><span id="pn"></span><button id="nx" type="button">Next page</button><button id="dl" class="go" type="button">Download edited PDF</button></div>
+<div id="wrap" class="glass"><div id="stage"><canvas id="cv"></canvas><div id="ov"></div></div></div>
+<p class="n">Click the page to place text. Drag to draw a box. "Cover with white" only hides content. "Redact" flattens that page to an image so the text underneath is truly removed. The signature is a drawn image, not a certificate-based digital signature. Rotated pages may place edits slightly off.</p>
+</div>
+</main>
+<footer><p class="n">© 2026 Motion PPT. All rights reserved. · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/terms.html#credits">Credits</a> · <a href="mailto:supportmotionppt@gmail.com">Contact</a></p></footer>
+<dialog id="pad"><p>Draw your signature</p><canvas id="sc" width="480" height="180"></canvas><p><button id="sclr" type="button">Clear</button> <button id="suse" class="go" type="button">Use signature</button> <button id="scan" type="button">Cancel</button></p></dialog>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const U={pdf:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',pdfw:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',lib:'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'};
+const loaded={};
+const lib=u=>loaded[u]||(loaded[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete loaded[u];no(new Error('lib'))};document.head.append(s)}));
+const FN={h:'Helvetica,Arial,sans-serif',t:'"Times New Roman",Times,serif',c:'"Courier New",monospace'};
+const say=(m,b)=>{$('#st').textContent=m;$('#st').className=b?'bad':''};
+let doc,bytes,pi=1,N=0,mode='text',sig=null,A={};const SC=1.4;
+const sz=()=>Math.min(96,Math.max(6,+$('#sz').value||16));
+async function openFile(f){
+ if(!f)return;
+ if(f.size>5e7){say('That file is over 50 MB.',1);return}
+ try{
+  say('Opening…');await lib(U.pdf);await lib(U.pdfw);await lib(U.lib);
+  bytes=await f.arrayBuffer();
+  doc=await pdfjsLib.getDocument({data:new Uint8Array(bytes.slice(0)),isEvalSupported:false}).promise;
+  N=doc.numPages;pi=1;A={};$('#ui').hidden=false;say('');await draw();
+ }catch(e){say(e.message==='lib'?'A tool failed to load. Check your connection and try again.':e.name==='PasswordException'?'This PDF is password protected.':'That PDF could not be opened. It may be damaged.',1)}
+}
+async function draw(){
+ const pg=await doc.getPage(pi),vp=pg.getViewport({scale:SC}),c=$('#cv');
+ c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+ const ov=$('#ov');ov.style.width=vp.width+'px';ov.style.height=vp.height+'px';$('#pn').textContent=' Page '+pi+' of '+N+' ';paint();
+}
+function paint(){
+ const ov=$('#ov');ov.replaceChildren();
+ (A[pi]||[]).forEach(a=>{
+  const d=document.createElement('div');d.className='an '+a.k;d.style.left=a.x+'px';d.style.top=a.y+'px';
+  if(a.k==='text'){d.textContent=a.t;d.style.fontSize=a.s*SC+'px';d.style.color=a.c;d.style.fontFamily=FN[a.f]}
+  else if(a.k==='sig'){const i=new Image();i.src=a.img;i.style.width=a.w+'px';i.alt='';d.append(i)}
+  else{d.style.width=a.w+'px';d.style.height=a.h+'px'}
+  ov.append(d);
+ });
+}
+const add=a=>{(A[pi]=A[pi]||[]).push(a);paint()};
+const ov=$('#ov');
+ov.addEventListener('pointerdown',e=>{
+ if(e.target!==ov)return;
+ const r=ov.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ if(mode==='text'){
+  e.preventDefault();
+  const i=document.createElement('input');i.className='ti';i.style.left=x+'px';i.style.top=y+'px';i.style.fontSize=sz()*SC+'px';i.style.color=$('#col').value;i.style.fontFamily=FN[$('#fnt').value];
+  ov.append(i);setTimeout(()=>i.focus(),0);let done=0;
+  const fin=()=>{if(done)return;done=1;const t=i.value.trim();i.remove();if(t)add({k:'text',x,y,t,s:sz(),c:$('#col').value,f:$('#fnt').value})};
+  i.onkeydown=k=>{if(k.key==='Enter')fin();if(k.key==='Escape'){i.value='';fin()}};i.onblur=fin;
+ }else if(mode==='sig'){
+  if(!sig){say('Draw a signature first.',1);return}
+  add({k:'sig',x,y,w:160,img:sig.u,r:sig.r});
+ }else{
+  const b=document.createElement('div');b.className='an '+mode;b.style.left=x+'px';b.style.top=y+'px';ov.append(b);
+  const mv=m=>{b.style.width=Math.max(0,m.clientX-r.left-x)+'px';b.style.height=Math.max(0,m.clientY-r.top-y)+'px'};
+  const up=m=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);const w=m.clientX-r.left-x,h=m.clientY-r.top-y;b.remove();if(w>6&&h>6)add({k:mode,x,y,w,h})};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);
+ }
+});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('[data-m]').forEach(o=>o.setAttribute('aria-pressed',o===b))});
+$('#undo').onclick=()=>{(A[pi]||[]).pop();paint()};
+$('#pv').onclick=()=>{if(pi>1){pi--;draw()}};$('#nx').onclick=()=>{if(pi<N){pi++;draw()}};
+$('#f').onchange=()=>openFile($('#f').files[0]);
+const drop=$('#drop');
+['dragenter','dragover'].forEach(v=>drop.addEventListener(v,e=>e.preventDefault()));
+drop.addEventListener('drop',e=>{e.preventDefault();openFile(e.dataTransfer.files[0])});
+// signature pad
+const sc=$('#sc'),sx=sc.getContext('2d');let down=false;
+sx.lineWidth=3;sx.lineCap='round';sx.strokeStyle='#000';
+const pt=e=>{const r=sc.getBoundingClientRect();return[(e.clientX-r.left)*sc.width/r.width,(e.clientY-r.top)*sc.height/r.height]};
+sc.onpointerdown=e=>{down=true;sc.setPointerCapture(e.pointerId);const[x,y]=pt(e);sx.beginPath();sx.moveTo(x,y)};
+sc.onpointermove=e=>{if(!down)return;const[x,y]=pt(e);sx.lineTo(x,y);sx.stroke()};
+sc.onpointerup=()=>{down=false};
+$('#mksig').onclick=()=>$('#pad').showModal();
+$('#sclr').onclick=()=>sx.clearRect(0,0,sc.width,sc.height);
+$('#scan').onclick=()=>$('#pad').close();
+$('#suse').onclick=()=>{
+ const d=sx.getImageData(0,0,sc.width,sc.height).data;let x0=sc.width,y0=sc.height,x1=0,y1=0;
+ for(let y=0;y<sc.height;y++)for(let x=0;x<sc.width;x++)if(d[(y*sc.width+x)*4+3]>0){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ if(x1<=x0){say('Draw your signature first.',1);return}
+ const w=x1-x0+8,h=y1-y0+8,c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(sc,x0-4,y0-4,w,h,0,0,w,h);
+ sig={u:c.toDataURL('image/png'),r:h/w};$('#pad').close();mode='sig';
+ document.querySelectorAll('[data-m]').forEach(o=>o.setAttribute('aria-pressed',o.dataset.m==='sig'));say('Click the page where the signature should go.');
+};
+// export
+const hex=h=>{const n=parseInt(h.slice(1),16);return PDFLib.rgb((n>>16)/255,(n>>8&255)/255,(n&255)/255)};
+async function flatten(buf,pages){
+ const pd=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0)),isEvalSupported:false}).promise,d=await PDFLib.PDFDocument.load(buf);
+ for(const n of pages){
+  say('Flattening page '+n+'…');
+  const pg=await pd.getPage(n),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;
+  const im=await d.embedJpg(new Uint8Array(await(await new Promise(r=>c.toBlob(r,'image/jpeg',.92))).arrayBuffer())),{width,height}=d.getPage(n-1).getSize();
+  d.removePage(n-1);d.insertPage(n-1,[width,height]).drawImage(im,{x:0,y:0,width,height});
+ }
+ return d.save();
+}
+async function build(){
+ const{PDFDocument,StandardFonts,rgb}=PDFLib;
+ let d;try{d=await PDFDocument.load(bytes.slice(0))}catch(e){throw new Error('This PDF cannot be edited here. It may be password protected.')}
+ const F={h:await d.embedFont(StandardFonts.Helvetica),t:await d.embedFont(StandardFonts.TimesRoman),c:await d.embedFont(StandardFonts.Courier)},pages=d.getPages(),red=new Set();
+ for(const[k,list]of Object.entries(A)){
+  const p=pages[k-1];if(!p)continue;const H=p.getHeight();
+  for(const a of list){
+   if(a.k==='white'||a.k==='red'){p.drawRectangle({x:a.x/SC,y:H-(a.y+a.h)/SC,width:a.w/SC,height:a.h/SC,color:a.k==='red'?rgb(0,0,0):rgb(1,1,1)});if(a.k==='red')red.add(+k)}
+   else if(a.k==='sig'){const im=await d.embedPng(a.img),w=a.w/SC,h=w*a.r;p.drawImage(im,{x:a.x/SC,y:H-a.y/SC-h,width:w,height:h})}
+   else{
+    try{p.drawText(a.t,{x:a.x/SC,y:H-a.y/SC-a.s*.82,size:a.s,font:F[a.f],color:hex(a.c)})}
+    catch(e){
+     const cv=document.createElement('canvas'),x=cv.getContext('2d'),fs=a.s*3,w=Math.ceil((x.font=fs+'px system-ui,sans-serif',x.measureText(a.t).width))+6,h=Math.ceil(fs*1.4);
+     cv.width=w;cv.height=h;x.font=fs+'px system-ui,sans-serif';x.fillStyle=a.c;x.textBaseline='top';x.fillText(a.t,3,3);
+     const im=await d.embedPng(cv.toDataURL('image/png'));p.drawImage(im,{x:a.x/SC,y:H-a.y/SC-h/3,width:w/3,height:h/3});
+    }
+   }
+  }
+ }
+ let out=await d.save();
+ if(red.size)out=await flatten(out,[...red]);
+ return out;
+}
+$('#dl').onclick=async()=>{
+ const b=$('#dl');b.disabled=true;
+ try{say('Building your PDF…');const out=await build();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));a.download='edited.pdf';a.click();say('Done. Your file was not uploaded.')}
+ catch(e){say(e.message&&e.message.length<120&&!/^lib$/.test(e.message)?e.message:'Could not build the PDF. Try again.',1)}
+ finally{b.disabled=false}
+};
+})();
+</script>
+<script src="/ads.js" defer></script>
+</body>
+</html>

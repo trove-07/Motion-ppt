@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en" data-glass="frost">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion deck: turn PDF, Word and PowerPoint files into moving presentations | Motion PPT</title>
+<meta name="description" content="Drop a PDF, DOCX or PPTX and get an animated presentation in your browser. Free and no signup. Quick mode runs in your browser. AI mode is optional and sends the extracted text to an AI provider.">
+<style>
+:root{--ink:#3c3c3c;--mist:#f2f2f2;--sig:#666666;--line:#d9d9d9}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:400 1rem/1.55 "Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--mist);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,main,footer{max-width:72rem;margin:0 auto;padding:1rem 1.2rem}
+.brand{font-weight:800;font-size:1.25rem;letter-spacing:-.02em}
+.wrap{display:grid;gap:2rem;padding-top:1.5rem}
+@media(min-width:860px){.wrap{grid-template-columns:1.05fr 1fr;align-items:center;padding-top:3rem}}
+h1{margin:0 0 1rem;font-size:clamp(2.6rem,7vw,5rem);line-height:.98;letter-spacing:-.035em;font-weight:800}
+h1 span{display:block;animation:rise .9s cubic-bezier(.2,.7,.2,1) var(--d) both}
+.lead{font-size:1.15rem;max-width:34rem;margin:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:1.4rem;display:grid;gap:1rem}
+.drop{position:relative;display:grid;place-items:center;text-align:center;gap:.2rem;border:2px dashed #a3a3a3;border-radius:14px;padding:1.6rem 1rem;cursor:pointer;background:#f8f8f8}
+.drop.on,.drop:focus-within{border-color:var(--ink);background:#ececec}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop b{font-size:1.1rem}.drop small{opacity:.7}
+textarea{font:inherit;width:100%;min-height:7rem;border:1px solid var(--line);border-radius:12px;padding:.7rem;resize:vertical;color:inherit}
+.go{font:inherit;font-weight:700;background:var(--ink);color:#fff;border:0;border-radius:12px;padding:.9rem 1.2rem;cursor:pointer}
+.go:hover{background:#2e2e2e}.go:disabled{opacity:.6;cursor:wait}
+#status{min-height:1.5em;margin:0;font-size:.95rem}.bad{color:#3c3c3c;font-weight:700}
+.note{font-size:.9rem;opacity:.75;margin:0}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+#player{position:fixed;inset:0;display:none;z-index:9;color:var(--fg);background:linear-gradient(120deg,var(--b1),var(--b2),var(--b1));background-size:220% 220%;animation:drift 24s ease infinite}
+#player.open{display:block}
+[data-t=cine]{--b1:#0b0b0c;--b2:#2a2a2d;--fg:#f5f5f5;--ac:#ffffff}
+[data-t=clean]{--b1:#fafafa;--b2:#e8e8e8;--fg:#141414;--ac:#141414}
+[data-t=play]{--b1:#3d3d3d;--b2:#5c5c5c;--fg:#f4f4f5;--ac:#ffffff}
+#bar{position:absolute;top:0;left:0;height:4px;width:0;background:var(--ac);transition:width .4s}
+#stage{position:absolute;inset:0 0 4.5rem 0;overflow:hidden}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:1.2rem;padding:clamp(1.2rem,6vw,5rem);max-width:70rem;margin:0 auto}
+.slide h2{margin:0;font-size:clamp(1.8rem,5vw,3.4rem);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.k-title h2{font-size:clamp(2.4rem,8vw,6rem)}
+.slide ul{list-style:none;padding:0;margin:0;display:grid;gap:.9rem}
+.slide li{position:relative;padding-left:1.1em;font-size:clamp(1.1rem,2.6vw,1.8rem)}
+.slide li:before{content:"";position:absolute;left:0;top:.6em;width:.5em;height:.5em;border-radius:50%;background:var(--ac)}
+.big{margin:0;font-size:clamp(4rem,16vw,11rem);font-weight:800;line-height:1;color:var(--ac)}
+.q{margin:0;font-size:clamp(1.6rem,4.5vw,3rem);font-weight:700;line-height:1.2}
+.sub{margin:0;opacity:.75}
+.a{opacity:0;transform:translateY(22px);animation:rise .75s cubic-bezier(.2,.7,.2,1) var(--d,0s) forwards}
+.ctl{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:center;padding:.8rem .8rem calc(.8rem + env(safe-area-inset-bottom))}
+.ctl button{font:inherit;color:var(--fg);background:rgba(127,127,127,.22);border:1px solid rgba(127,127,127,.4);border-radius:10px;padding:.5rem .9rem;cursor:pointer}
+.ctl button[aria-pressed=true]{background:var(--ac);color:#3c3c3c;border-color:transparent}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes drift{50%{background-position:100% 50%}}
+@media(prefers-reduced-motion:reduce){.a,h1 span{animation:none;opacity:1;transform:none}#player{animation:none}#bar{transition:none}}
+.fx-slide .a{transform:translateX(-40px);animation-name:fin}
+.fx-zoom .a{transform:scale(.85);animation-name:fin}
+.fx-blur .a{filter:blur(12px);transform:none;animation-name:fin2}
+@keyframes fin{to{opacity:1;transform:none}}
+@keyframes fin2{to{opacity:1;filter:none}}
+#ed{margin-top:1.5rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.ec{border:1px solid var(--line);border-radius:14px;padding:.8rem;display:grid;gap:.5rem}
+.ec input,.ec textarea,.ec select,#gfx{font:inherit;width:100%;border:1px solid var(--line);border-radius:8px;padding:.45rem;color:inherit;background:#fff}
+.row select,#gfx{width:auto}
+.mini,.alt{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:.35rem .7rem;cursor:pointer;color:inherit}
+#cards{display:grid;gap:.8rem}
+@media(prefers-reduced-motion:reduce){.slide.slide .a{animation:none;opacity:1;transform:none;filter:none}}
+[hidden]{display:none!important}
+:root{--gb:22px;--ga:.55}
+[data-glass=clear]{--gb:6px;--ga:.16}
+body:before{content:"";position:fixed;inset:-20%;z-index:-1;filter:blur(30px);background:radial-gradient(40% 40% at 20% 25%,#d4d4d4aa,transparent),radial-gradient(45% 45% at 80% 20%,#bdbdbdaa,transparent),radial-gradient(50% 50% at 60% 85%,#e6e6e6aa,transparent);animation:blob 20s ease-in-out infinite alternate}
+@keyframes blob{to{transform:translate(4%,3%) rotate(8deg) scale(1.08)}}
+.card{background:radial-gradient(240px circle at var(--mx,70%) var(--my,0%),rgba(255,255,255,.6),transparent 65%),rgba(255,255,255,var(--ga));-webkit-backdrop-filter:blur(var(--gb)) saturate(1.7);backdrop-filter:blur(var(--gb)) saturate(1.7);border:1px solid rgba(255,255,255,.6);box-shadow:0 22px 50px -24px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.8)}
+.ec{background:rgba(255,255,255,calc(var(--ga)*.7));border-color:rgba(255,255,255,.6)}
+.drop{background:rgba(255,255,255,.45)}
+textarea,input[type=text]{background:rgba(255,255,255,.8)}
+.row input{width:auto}
+.ctl{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 1rem);bottom:.7rem;padding:.5rem .6rem;border-radius:22px;background:rgba(127,127,127,calc(var(--ga)*.45));-webkit-backdrop-filter:blur(var(--gb)) saturate(1.6);backdrop-filter:blur(var(--gb)) saturate(1.6);border:1px solid rgba(255,255,255,.35);box-shadow:0 12px 30px -12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.4)}
+#player.rec .ctl,#player.rec #bar{display:none}
+.pic{max-height:38vh;max-width:100%;object-fit:contain;border-radius:16px;box-shadow:0 14px 40px -18px rgba(0,0,0,.6);align-self:flex-start}
+@supports not (backdrop-filter:blur(1px)){.card{background:rgba(255,255,255,.92)}}
+@media(prefers-reduced-motion:reduce){body:before{animation:none}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/" style="color:inherit;text-decoration:none">Motion PPT</a><nav><a href="/tools.html" style="color:inherit">PDF tools</a></nav></header>
+<main>
+<div class="wrap">
+<div>
+<h1><span style="--d:.05s">Your slides,</span><span style="--d:.25s">now in</span><span style="--d:.45s">motion.</span></h1>
+<p class="lead">Drop a PDF, Word or PowerPoint file and watch it turn into a moving presentation. Free and no signup. Quick mode runs in your browser, so your file is not uploaded.</p>
+</div>
+<div class="card">
+<label class="drop" id="drop"><b>Choose a file or drop it here</b><small id="fn">PDF, DOCX, PPTX, TXT or MD, up to 20 MB</small><input type="file" id="file" accept=".pdf,.docx,.pptx,.txt,.md,.doc,.ppt"></label>
+<label for="txt" class="note">Or paste your text</label>
+<textarea id="txt" placeholder="Paste notes or an article. Short lines become headings."></textarea>
+<label class="note"><input type="checkbox" id="ai"> Use AI for better slides. This sends your text to Google Gemini or Groq.</label>
+<button class="go" id="go" type="button">Make my motion deck</button>
+<p id="status" role="status" aria-live="polite"></p>
+<p class="note">Quick mode runs in your browser and uploads nothing. AI mode, if you tick it, sends only the extracted text to an AI provider. See the <a href="/privacy.html">privacy policy</a>.</p>
+</div>
+</div>
+<section id="ed" class="card" hidden>
+<h2 style="margin:0">Edit your slides</h2>
+<p class="note">Change any text, reorder, delete or add slides, and give each slide its own animation. Then press Play deck.</p>
+<div class="row"><label class="note">Animation for all slides <select id="gfx"><option value="rise">Rise</option><option value="slide">Slide in</option><option value="zoom">Zoom</option><option value="blur">Blur in</option></select></label><button class="go" id="play" type="button">Play deck</button><button class="alt" id="add" type="button">Add slide</button><button class="alt gl" type="button">Glass: frosted</button></div>
+<div class="row"><button class="alt" id="pp" type="button">Download PowerPoint</button><select id="fmt" aria-label="Download format"><option value="pdf">PDF (slides)</option><option value="png">PNG images (ZIP)</option><option value="html">Animated web page (.html)</option><option value="docx">Word outline (.docx)</option><option value="md">Markdown outline (.md)</option><option value="txt">Text outline (.txt)</option></select><button class="alt" id="dlf" type="button">Download</button><button class="alt" id="vid" type="button">Record video</button><button class="alt" id="svp" type="button">Save project</button><label class="alt">Open project <input type="file" id="opn" accept=".json" hidden></label><button class="alt" id="rest" type="button" hidden>Restore last deck</button></div>
+<div id="cards"></div>
+</section>
+</main>
+<footer><p class="note">Pick a style while the deck plays. Arrow keys, space or swipe move between slides, and Esc closes.</p><p class="note">Autosave stays on this device only and is deleted after 1 hour without changes. <button class="alt" id="del" type="button">Delete saved data</button></p><p class="note">© 2026 Motion PPT. All rights reserved. · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/terms.html#credits">Credits</a> · <a href="mailto:supportmotionppt@gmail.com">Contact</a></p></footer>
+
+<div id="player" data-t="cine" role="dialog" aria-modal="true" aria-label="Presentation">
+<div id="bar"></div><div id="stage"></div>
+<div class="ctl">
+<button id="prev" type="button">Back</button><span id="cnt"></span><button id="next" type="button">Next</button>
+<button data-t="cine" aria-pressed="true" type="button">Dark</button><button data-t="clean" aria-pressed="false" type="button">Light</button><button data-t="play" aria-pressed="false" type="button">Slate</button>
+<button class="gl" type="button">Glass: frosted</button><button id="auto" aria-pressed="false" type="button">Auto</button><button id="x" type="button">Close</button>
+</div>
+</div>
+
+<script src="/common.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const MAX=20*1024*1024;
+const L={pdf:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',pdfw:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',doc:'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js',zip:'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',pp:'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js',pdflib:'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'};
+const loaded={};
+const lib=u=>loaded[u]||(loaded[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete loaded[u];no(new Error('lib'))};document.head.append(s)}));
+class U extends Error{}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clean=t=>t.replace(/\s+/g,' ').trim();
+const first=t=>{const m=t.match(/[^.!?]+[.!?]?/);return clean(m?m[0]:t)};
+const short=(t,n=16)=>{const w=first(t).split(' ');return w.length>n?w.slice(0,n).join(' ')+'…':w.join(' ')};
+const dec=t=>t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+const merge=a=>{const o=[];for(const b of a){const p=o[o.length-1];if(p&&p.k==='p'&&b.k==='p'&&!/[.!?:]$/.test(p.t))p.t+=' '+b.t;else o.push({...b})}return o};
+
+function fromText(s){
+ const out=[],ls=s.replace(/\r/g,'').split('\n');
+ for(let i=0;i<ls.length;i++){
+  const raw=ls[i].trim();if(!raw)continue;
+  const md=raw.match(/^#{1,4}\s+(.*)/);if(md){out.push({k:'h',t:clean(md[1])});continue}
+  const bl=raw.match(/^([-*•]|\d+[.)])\s+(.*)/);if(bl){out.push({k:'b',t:clean(bl[2])});continue}
+  const nxt=(ls[i+1]||'').trim();
+  const head=raw.length<=70&&!/[.,;:]$/.test(raw)&&(!nxt||nxt.length>raw.length);
+  out.push({k:head?'h':'p',t:clean(raw)});
+ }
+ return out;
+}
+async function readPdf(buf){
+ try{
+  await lib(L.pdf);await lib(L.pdfw);
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;
+  const n=Math.min(pdf.numPages,60),pages=[],sz=[];
+  for(let p=1;p<=n;p++){
+   say('Reading page '+p+' of '+n+'…');
+   const tc=await(await pdf.getPage(p)).getTextContent(),rows=new Map();
+   for(const it of tc.items){
+    if(!it.str||!it.str.trim())continue;
+    const y=Math.round(it.transform[5]/4),h=Math.round(Math.abs(it.transform[3])||it.height||0),r=rows.get(y)||{t:'',h:0};
+    r.t+=it.str+' ';r.h=Math.max(r.h,h);rows.set(y,r);sz.push(h);
+   }
+   pages.push([...rows.entries()].sort((a,b)=>b[0]-a[0]).map(e=>({t:clean(e[1].t),h:e[1].h})));
+  }
+  if(!sz.length)throw new U('This PDF has no selectable text. Scanned PDFs are images, so they need OCR, which comes in a later version.');
+  sz.sort((a,b)=>a-b);const med=sz[sz.length>>1]||999,cnt={};
+  pages.forEach(pg=>pg.forEach(r=>{const k=r.t.replace(/\d+/g,'#');cnt[k]=(cnt[k]||0)+1}));
+  const out=[];
+  pages.forEach(pg=>pg.forEach(r=>{
+   const k=r.t.replace(/\d+/g,'#');if(n>=4&&cnt[k]>=3&&r.t.length<60)return;
+   const b=/^[•●▪–-]\s+/.test(r.t);
+   out.push({k:b?'b':(r.h>med*1.15&&r.t.length<80?'h':'p'),t:r.t.replace(/^[•●▪–-]\s+/,'')});
+  }));
+  return merge(out);
+ }catch(e){
+  if(e instanceof U||e.message==='lib')throw e;
+  if(e.name==='PasswordException')throw new U('This PDF is password protected. Remove the password and try again.');
+  throw new U('That PDF could not be read. It may be damaged.');
+ }
+}
+async function readDocx(buf){
+ try{
+  await lib(L.doc);
+  const r=await mammoth.convertToHtml({arrayBuffer:buf});
+  const d=new DOMParser().parseFromString(r.value,'text/html'),out=[];
+  d.body.querySelectorAll('h1,h2,h3,h4,p,li,tr').forEach(n=>{if(n.tagName!=='TR'&&n.closest('table'))return;const t=n.tagName==='TR'?[...n.cells].map(c=>clean(c.textContent)).filter(Boolean).join(' | '):clean(n.textContent);if(t)out.push({k:/^H/.test(n.tagName)?'h':(n.tagName==='LI'?'b':'p'),t})});
+  return out.some(b=>b.k==='h')?out:fromText(out.map(b=>b.t).join('\n\n'));
+ }catch(e){if(e.message==='lib')throw e;throw new U('That Word file could not be read. It may be damaged.')}
+}
+async function readPptx(buf){
+ try{
+  await lib(L.zip);
+  const z=await JSZip.loadAsync(buf);
+  if(Object.keys(z.files).length>3000)throw new U('That PowerPoint file is too large to read here.');
+  const names=Object.keys(z.files).filter(f=>/^ppt\/slides\/slide\d+\.xml$/.test(f)).sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]);
+  if(!names.length)throw new U('No slides found in that file.');
+  const out=[];
+  for(const f of names.slice(0,200)){
+   const x=await z.file(f).async('string');
+   x.split('</a:p>').map(p=>clean(dec([...p.matchAll(/<a:t[^>]*>([^<]*)<\/a:t>/g)].map(m=>m[1]).join('')))).filter(Boolean).forEach((t,i)=>out.push({k:i?'b':'h',t}));
+  }
+  return out;
+ }catch(e){if(e instanceof U||e.message==='lib')throw e;throw new U('That PowerPoint file could not be read. It may be damaged.')}
+}
+async function readFile(f){
+ const ext=(f.name.split('.').pop()||'').toLowerCase();
+ if(f.size>MAX)throw new U('That file is over 20 MB. Try a smaller one.');
+ if(ext==='ppt'||ext==='doc')throw new U('Old .'+ext+' files cannot be read here. In '+(ext==='ppt'?'PowerPoint':'Word')+', choose Save As, pick .'+ext+'x, and try again.');
+ const buf=await f.arrayBuffer();
+ if(ext==='pdf')return readPdf(buf);
+ if(ext==='docx')return readDocx(buf);
+ if(ext==='pptx')return readPptx(buf);
+ if(['txt','md'].includes(ext))return fromText(new TextDecoder().decode(buf));
+ throw new U('Use a PDF, DOCX, PPTX, TXT or MD file.');
+}
+
+const STOP=new Set('a an the and or but if then of to in on at for with from by as is are was were be been being this that these those it its we our you your they their i he she his her has have had will would can could should may might not no yes do does did so than too very also into over under about more most such what when where which who how all any each some many much just only other new one two let lets made make makes like used using get gets take takes turn turns here there their them then than over after before during while'.split(' '));
+function sents(t){
+ const p=t.replace(/\s+/g,' ').replace(/(\d)\.(\d)/g,'$1\u0001$2').split(/([.!?])\s+/),o=[];
+ for(let i=0;i<p.length;i+=2){const x=((p[i]||'')+(p[i+1]||'')).replace(/\u0001/g,'.').trim();if(x.length>2)o.push(x)}
+ return o;
+}
+function crisp(t,n=18){
+ t=clean(t).replace(/^(and|but|so|also|however|moreover|additionally|in addition)\b[, ]*/i,'').replace(/\s*\([^)]*\)/g,'').replace(/[.!?]+$/,'');
+ let w=t.split(' ');
+ if(w.length>n){const m=t.match(/^(.{20,}?)(?:,|;|:| — | – | which | that | because | while | although | but | and )/);if(m&&m[1].split(' ').length>=4)w=m[1].split(' ')}
+ let cut=false;if(w.length>n){w=w.slice(0,n);cut=true}
+ const r=w.join(' ');
+ return r.charAt(0).toUpperCase()+r.slice(1)+(cut?'…':'');
+}
+function kw(x){
+ const f={};
+ x.toLowerCase().replace(/[^a-z0-9\u0900-\u0dff\s]/g,' ').split(/\s+/).forEach(w=>{if(w.length>3&&!STOP.has(w)&&!/^\d/.test(w))f[w]=(f[w]||0)+1});
+ return f;
+}
+const FUT=/\b(next|will|plan|going to|should|recommend|aim|focus|future)\b/i,NUM=/\b\d[\d,]*(?:\.\d+)?\s?(%|percent|million|billion|crore|lakh)/i;
+function head(g,used,F){
+ const f=kw(g.join(' ')),first=Object.keys(kw(g[0])),pool=NUM.test(g[0])?first:Object.keys(f);
+ const c=NUM.test(g[0])?pool.filter(x=>!used.has(x))[0]:pool.filter(x=>!used.has(x)).sort((a,b)=>(F[b]||0)+(f[b]||0)*2+(first.includes(b)?3:0)-(F[a]||0)-(f[a]||0)*2-(first.includes(a)?3:0))[0];
+ if(!c)return'Key points';
+ used.add(c);return c[0].toUpperCase()+c.slice(1);
+}
+function mk(h,i){
+ const m=i.length<=4&&i[0].match(/\b(\d[\d,]*(?:\.\d+)?)\s?(%|percent|million|billion|crore|lakh)/i);
+ if(m)return{k:'stat',h,n:parseFloat(m[1].replace(/,/g,'')),u:m[2]==='%'||m[2]==='percent'?'%':' '+m[2],t:i[0],more:i.slice(1)};
+ if(i.length===1&&/^["“]/.test(i[0]))return{k:'quote',h,i};
+ return{k:'list',h,i};
+}
+function build(bl){
+ bl=bl.filter(b=>b.t&&b.t.length>1);if(!bl.length)return[];
+ const out=[],F=kw(bl.map(b=>b.t).join(' ')),hs=bl.filter(b=>b.k==='h');
+ if(hs.length&&hs.length<bl.length){
+  const h0=hs[0];out.push({k:'title',h:crisp(h0.t,12)});let cur=null;
+  const push=()=>{if(cur&&cur.i.length)for(let j=0;j<cur.i.length;j+=4)out.push(mk(cur.h+(j?' (cont.)':''),cur.i.slice(j,j+4)))};
+  for(const b of bl){
+   if(b===h0){push();cur=null;continue}
+   if(b.k==='h'){push();cur={h:crisp(b.t,10),i:[]}}
+   else{if(!cur)cur={h:'Overview',i:[]};sents(b.t).slice(0,b.k==='p'?2:1).forEach(x=>{if(cur.i.length<12)cur.i.push(crisp(x))})}
+  }
+  push();
+ }else{
+  const ss=sents(bl.map(b=>/[.!?]$/.test(b.t)?b.t:b.t+'.').join(' ')),used=new Set();
+  if(!ss.length)return[];
+  out.push({k:'title',h:crisp(ss[0],12)});
+  if(ss.length===1){out.push(mk('Key point',[crisp(ss[0])]));return out}
+  const rest=ss.slice(1),fut=[];
+  while(rest.length>2&&FUT.test(rest[rest.length-1]))fut.unshift(rest.pop());
+  const sz=rest.length>12?4:3,gs=[];
+  for(let i=0;i<rest.length;i+=sz)gs.push(rest.slice(i,i+sz));
+  if(gs.length>1&&gs[gs.length-1].length===1)gs[gs.length-2].push(...gs.pop());
+  gs.forEach(g=>out.push(mk(head(g,used,F),g.map(x=>crisp(x)))));
+  if(fut.length)out.push(mk('Next steps',fut.map(x=>crisp(x))));
+  if(out.length>=5){
+   const sc=x=>Object.keys(kw(x)).reduce((a,k)=>a+(F[k]||0),0)/Math.sqrt(x.split(' ').length);
+   const top=ss.map((x,i)=>[sc(x),i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(a=>a[1]).sort((a,b)=>a-b).map(i=>crisp(ss[i]));
+   out.push({k:'list',h:'In summary',i:top});
+  }
+ }
+ return out.slice(0,24);
+}
+
+function fromAi(j){
+ const T=t=>short(String(t||''),16),o=[];
+ for(const x of(j.slides||[]).slice(0,24)){
+  const p=(x.points||[]).slice(0,4).map(T).filter(Boolean),h=short(String(x.title||''),12);
+  if(!h)continue;
+  const u=String(x.unit||'').slice(0,12);
+  if(x.type==='title')o.push({k:'title',h});
+  else if(x.type==='stat'&&isFinite(+x.number)&&+x.number>0)o.push({k:'stat',h,n:+x.number,u:(/^[a-z]/i.test(u)?' ':'')+u,t:p[0]||'',more:p.slice(1)});
+  else if(x.type==='quote'&&p[0])o.push({k:'quote',h,i:[p[0]]});
+  else if(p.length)o.push({k:'list',h,i:p});
+ }
+ return o;
+}
+const G={fx:'rise'};
+const FX=[['','Default'],['rise','Rise'],['slide','Slide in'],['zoom','Zoom'],['blur','Blur in']];
+const KS=[['title','Title'],['list','Bullets'],['stat','Big number'],['quote','Quote']];
+const lines=s=>s.k==='list'?s.i:s.k==='quote'?[s.i[0]||'']:s.k==='stat'?[s.t||'',...(s.more||[])]:[];
+function setLines(s,l){if(s.k==='list')s.i=l;else if(s.k==='quote')s.i=[l[0]||''];else if(s.k==='stat'){s.t=l[0]||'';s.more=l.slice(1)}}
+function setKind(s,k){const l=lines(s);s.k=k;if(k==='stat'){const m=(l[0]||'').replace(/,/g,'').match(/(\d+(?:\.\d+)?)\s?(%|percent|million|billion|crore|lakh)?/);s.n=m?parseFloat(m[1]):0;s.u=m&&m[2]?(m[2]==='%'||m[2]==='percent'?'%':' '+m[2]):''}setLines(s,l)}
+const field=(t,n)=>{const l=el('label','note',t+' ');l.append(n);return l};
+const inp=(v,fn,type)=>{const i=el('input');i.type=type||'text';i.value=v??'';i.oninput=()=>fn(i.value);return i};
+const sel=(o,v,fn)=>{const e=el('select');o.forEach(([a,b])=>{const x=el('option','',b);x.value=a;e.append(x)});e.value=v||'';e.onchange=()=>fn(e.value);return e};
+function renderEd(){
+ const box=$('#cards');box.replaceChildren();
+ S.forEach((s,i)=>{
+  const c=el('div','ec'),top=el('div','row'),hd=el('span','mini','⠿ Drag');hd.draggable=true;hd.ondragstart=e=>{e.dataTransfer.setData('text/plain',String(i));dragI=i};c.ondragover=e=>e.preventDefault();c.ondrop=e=>{e.preventDefault();mv(dragI,i)};
+  top.append(hd,el('b','','Slide '+(i+1)),sel(KS,s.k,v=>{setKind(s,v);renderEd()}),sel(FX,s.fx,v=>{s.fx=v||undefined}));
+  [['↑',-1,'Move up'],['↓',1,'Move down']].forEach(([t,d,a])=>{const b=el('button','mini',t);b.type='button';b.setAttribute('aria-label',a);b.onclick=()=>{const j=i+d;if(j<0||j>=S.length)return;[S[i],S[j]]=[S[j],S[i]];renderEd()};top.append(b)});
+  const x=el('button','mini','Delete');x.type='button';x.onclick=()=>{if(S.length>1){S.splice(i,1);renderEd()}};top.append(x);
+  c.append(top,field('Title',inp(s.h,v=>{s.h=v})));
+  if(s.k!=='title'){const t=el('textarea');t.rows=4;t.value=lines(s).join('\n');t.oninput=()=>setLines(s,t.value.split('\n').map(clean).filter(Boolean));c.append(field(s.k==='list'?'Bullets, one per line':s.k==='quote'?'Quote':'Sentence under the number (extra lines become notes)',t))}
+  if(s.k==='stat')c.append(field('Number',inp(s.n,v=>{s.n=parseFloat(v)||0},'number')),field('Unit, for example % or million',inp(s.u,v=>{s.u=v})));
+  const r2=el('div','row'),col=el('input');col.type='color';col.value=s.bg||'#3c3c3c';col.oninput=()=>{s.bg=col.value};
+  const rs=el('button','mini','Reset colour');rs.type='button';rs.onclick=()=>{s.bg=undefined;renderEd()};
+  const fi=el('input');fi.type='file';fi.accept='image/*';fi.onchange=()=>{if(fi.files[0])pic(fi.files[0],d=>{s.img=d;renderEd()})};
+  r2.append(field('Background',col),rs,field('Font',sel([['','Modern'],['serif','Serif'],['mono','Mono'],['hand','Handwritten']],s.ff,v=>{s.ff=v||undefined})),field('Image',fi));
+  if(s.img){const rm=el('button','mini','Remove image');rm.type='button';rm.onclick=()=>{s.img=undefined;renderEd()};r2.append(rm)}
+  c.append(r2);box.append(c);
+ });
+ sv();
+}
+let S=[],ix=0;
+const st=$('#stage');
+function count(n,to,u){
+ const f=v=>(to%1?v.toFixed(1):Math.round(v).toLocaleString('en-IN'))+u;
+ if(reduce){n.textContent=f(to);return}
+ const t0=performance.now()+400,tick=t=>{const p=Math.min(1,Math.max(0,(t-t0)/1200));n.textContent=f(to*(1-Math.pow(1-p,3)));if(p<1&&n.isConnected)requestAnimationFrame(tick)};
+ requestAnimationFrame(tick);
+}
+function show(n){
+ ix=Math.max(0,Math.min(S.length-1,n));const s=S[ix],d=el('section','slide k-'+s.k+' fx-'+(s.fx||G.fx));
+ if(s.k==='title')d.append(el('h2','a',s.h),el('p','a sub','Made with Motion PPT'));
+ else if(s.k==='quote')d.append(el('p','a q',s.i[0]),el('p','a sub',s.h));
+ else if(s.k==='stat'){const b=el('p','a big','0');d.append(el('h2','a',s.h),b,el('p','a',s.t),...s.more.map(m=>el('p','a sub',m)));count(b,s.n,s.u)}
+ else{d.append(el('h2','a',s.h));const ul=el('ul');s.i.forEach(t=>ul.append(el('li','a',t)));d.append(ul)}
+ if(FF[s.ff])d.style.fontFamily=FF[s.ff];
+ if(s.bg){P.style.setProperty('--b1',s.bg);P.style.setProperty('--b2','color-mix(in srgb,'+s.bg+',#fff 18%)');P.style.setProperty('--fg',lum(s.bg)>.45?'#141414':'#f5f5f5')}else['--b1','--b2','--fg'].forEach(k=>P.style.removeProperty(k));
+ if(s.img){const im=el('img','a pic');im.src=s.img;im.alt='';d.append(im)}
+ d.querySelectorAll('.a').forEach((e,j)=>e.style.setProperty('--d',(j*.32+.05)+'s'));
+ st.replaceChildren(d);
+ $('#bar').style.width=((ix+1)/S.length*100)+'%';$('#cnt').textContent=(ix+1)+' / '+S.length;
+}
+const P=$('#player');
+function openP(){P.classList.add('open');document.body.style.overflow='hidden';show(0);$('#next').focus()}
+function closeP(){stopA();if(mrec&&mrec.state==="recording")mrec.stop();P.classList.remove('open');document.body.style.overflow='';$('#go').focus()}
+$('#play').onclick=openP;
+$('#add').onclick=()=>{S.push({k:'list',h:'New slide',i:['Your point here']});renderEd()};
+$('#gfx').onchange=()=>{G.fx=$('#gfx').value};
+let tm=0;const stopA=()=>{clearInterval(tm);tm=0;$('#auto').setAttribute('aria-pressed','false')};
+$('#auto').onclick=()=>{if(tm)return stopA();$('#auto').setAttribute('aria-pressed','true');tm=setInterval(()=>{if(ix>=S.length-1)stopA();else show(ix+1)},6000)};
+$('#next').onclick=()=>show(ix+1);$('#prev').onclick=()=>show(ix-1);$('#x').onclick=closeP;
+P.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{P.dataset.t=b.dataset.t;P.querySelectorAll('[data-t]').forEach(o=>o.setAttribute('aria-pressed',o===b))});
+addEventListener('keydown',e=>{
+ if(!P.classList.contains('open'))return;
+ if(['ArrowRight','PageDown'].includes(e.key)||(e.key===' '&&e.target.tagName!=='BUTTON')){e.preventDefault();show(ix+1)}
+ else if(['ArrowLeft','PageUp'].includes(e.key))show(ix-1);
+ else if(e.key==='Escape')closeP();
+ else if(e.key==='f'&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();
+});
+let x0=0;
+st.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+st.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)show(ix+(dx<0?1:-1))});
+
+function say(m,bad){const s=$('#status');s.textContent=m;s.className=bad?'bad':''}
+const drop=$('#drop'),fi=$('#file');
+fi.onchange=()=>{$('#fn').textContent=fi.files[0]?fi.files[0].name:'PDF, DOCX, PPTX, TXT or MD, up to 20 MB'};
+['dragenter','dragover'].forEach(v=>drop.addEventListener(v,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(v=>drop.addEventListener(v,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length){fi.files=e.dataTransfer.files;fi.onchange()}});
+$('#go').onclick=async()=>{
+ const go=$('#go');go.disabled=true;
+ try{
+  say('Reading…');
+  const f=fi.files[0],txt=$('#txt').value.trim();let bl;
+  if(f)bl=await readFile(f);else if(txt)bl=fromText(txt);else throw new U('Choose a file or paste some text first.');
+  let s=build(bl),note='';
+  if($('#ai').checked){
+   say('Asking AI…');
+   try{
+    const r=await fetch('/api/deck',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:bl.map(b=>b.t).join('\n').slice(0,14000)})});
+    if(!r.ok)throw 0;
+    const a=fromAi(await r.json());
+    if(a.length<2)throw 0;
+    s=a;
+   }catch(e){note=' AI was busy, so Quick mode was used.'}
+  }
+  if(s.length<2)throw new U('I could not find any text to use. Paste some sentences or try a different file.');
+  S=s;say('Made '+s.length+' slides'+(s.length>=24?' (the first 24)':'')+'.'+note+' Edit them below, then press Play deck.');$('#ed').hidden=false;renderEd();$('#ed').scrollIntoView({behavior:reduce?'auto':'smooth'});
+ }catch(e){
+  say(e instanceof U?e.message:e.message==='lib'?'A reading tool did not load. Check your connection and try again.':'Something went wrong while reading that file. Try another file.',true);
+ }finally{go.disabled=false}
+};
+
+const FF={serif:'"Playfair Display",Georgia,serif',mono:'"JetBrains Mono",ui-monospace,monospace',hand:'"Caveat","Comic Sans MS",cursive'};
+let dragI=0,mrec=null;
+const lum=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)};
+const dl=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function mv(a,b){if(a===b)return;const[x]=S.splice(a,1);S.splice(b,0,x);renderEd()}
+function pic(file,done){
+ const fr=new FileReader();
+ fr.onload=()=>{const im=new Image();
+  im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas'),x=c.getContext('2d');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.82))};
+  im.onerror=()=>say('That image could not be read.',true);im.src=fr.result};
+ fr.readAsDataURL(file);
+}
+function ok(a){
+ if(!Array.isArray(a))return[];
+ return a.slice(0,60).filter(x=>x&&['title','list','stat','quote'].includes(x.k)).map(x=>({k:x.k,h:String(x.h||'').slice(0,120),i:Array.isArray(x.i)?x.i.slice(0,12).map(v=>String(v).slice(0,300)):[],n:+x.n||0,u:String(x.u||'').slice(0,12),t:String(x.t||'').slice(0,300),more:Array.isArray(x.more)?x.more.slice(0,6).map(v=>String(v).slice(0,300)):[],fx:['rise','slide','zoom','blur'].includes(x.fx)?x.fx:undefined,ff:FF[x.ff]?x.ff:undefined,bg:/^#[0-9a-f]{6}$/i.test(x.bg||'')?x.bg:undefined,img:/^data:image\/(jpeg|png|webp);base64,/.test(x.img||'')?x.img:undefined}));
+}
+function sv(){try{localStorage.setItem('mppt',JSON.stringify({S,fx:G.fx,th:P.dataset.t,t:Date.now()}))}catch(e){}}
+function load(d){
+ const a=ok(d&&d.S);if(a.length<1)throw new Error('empty');
+ S=a;if(['rise','slide','zoom','blur'].includes(d.fx)){G.fx=d.fx;$('#gfx').value=d.fx}
+ $('#ed').hidden=false;renderEd();$('#ed').scrollIntoView({behavior:reduce?'auto':'smooth'});
+}
+async function pptx(){
+ try{
+  say('Building PowerPoint…');await lib(L.pp);await lib(L.zip);
+  const p=new PptxGenJS();p.layout='LAYOUT_16x9';
+  const th={cine:['0B0B0C','F5F5F5','FFFFFF'],clean:['FAFAFA','141414','141414'],play:['3D3D3D','F4F4F5','FFFFFF']}[P.dataset.t]||['0B0B0C','F5F5F5','FFFFFF'];
+  for(const s of S){
+   const bg=s.bg?s.bg.slice(1).toUpperCase():th[0],fg=s.bg?(lum(s.bg)>.45?'141414':'F5F5F5'):th[1],fn={serif:'Georgia',mono:'Courier New',hand:'Segoe Print'}[s.ff]||'Arial',sl=p.addSlide(),W=s.img&&s.k!=='title'?5.6:8.8;
+   sl.background={color:bg};
+   if(s.k==='title')sl.addText(s.h,{x:.6,y:1.7,w:8.8,h:1.6,fontSize:44,bold:true,color:fg,fontFace:fn,valign:'middle'});
+   else{
+    sl.addText(s.h,{x:.6,y:.4,w:W,h:1,fontSize:32,bold:true,color:fg,fontFace:fn});
+    if(s.k==='stat'){sl.addText(Number(s.n||0).toLocaleString('en-IN')+(s.u||''),{x:.6,y:1.5,w:W,h:1.4,fontSize:64,bold:true,color:th[2],fontFace:fn});
+     sl.addText([s.t,...(s.more||[])].filter(Boolean).map(t=>({text:t,options:{breakLine:true}})),{x:.6,y:3,w:W,h:2.2,fontSize:20,color:fg,fontFace:fn,valign:'top'})}
+    else if(s.k==='quote')sl.addText('\u201C'+(s.i[0]||'')+'\u201D',{x:.6,y:1.5,w:W,h:3,fontSize:28,italic:true,color:fg,fontFace:fn,valign:'top'});
+    else sl.addText((s.i||[]).map(t=>({text:t,options:{bullet:true,breakLine:true}})),{x:.6,y:1.5,w:W,h:3.7,fontSize:22,color:fg,fontFace:fn,valign:'top',paraSpaceAfter:8});
+    if(s.img)sl.addImage({data:s.img.replace(/^data:/,''),x:6.5,y:1.5,w:3,h:3,sizing:{type:'contain',w:3,h:3}});
+   }
+  }
+  const z=await JSZip.loadAsync(await p.write({outputType:'arraybuffer'}));
+  for(const f of Object.keys(z.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n))){
+   let x=await z.file(f).async('string');
+   if(!x.includes('<p:transition')&&x.includes('</p:clrMapOvr>'))x=x.replace('</p:clrMapOvr>','</p:clrMapOvr><p:transition spd="med"><p:fade/></p:transition>');
+   z.file(f,x);
+  }
+  dl(await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}),'motion-deck.pptx');
+  say('PowerPoint saved. Slides have a fade transition. Open it in PowerPoint to check.');
+ }catch(e){say(e.message==='lib'?'The PowerPoint tool did not load. Check your connection and try again.':'Could not build the PowerPoint file.',true)}
+}
+async function record(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia||!window.MediaRecorder){say('Video recording needs desktop Chrome or Edge.',true);return}
+ let st2;
+ try{st2=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true})}catch(e){say('Recording was cancelled. Choose "This tab" when asked.',true);return}
+ const ch=[],mr=new MediaRecorder(st2,{mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm'});
+ mrec=mr;
+ mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+ mr.onstop=()=>{st2.getTracks().forEach(t=>t.stop());P.classList.remove('rec');closeP();dl(new Blob(ch,{type:'video/webm'}),'motion-deck.webm');say('Video saved as motion-deck.webm.')};
+ st2.getVideoTracks()[0].onended=()=>{if(mr.state==='recording')mr.stop()};
+ openP();P.classList.add('rec');mr.start();
+ for(let i=0;i<S.length&&mr.state==='recording';i++){show(i);await wait(i?5500:6500)}
+ if(mr.state==='recording')mr.stop();
+}
+const gls=()=>{const f=document.documentElement.dataset.glass==='clear'?'frost':'clear';document.documentElement.dataset.glass=f;document.querySelectorAll('.gl').forEach(b=>b.textContent='Glass: '+(f==='clear'?'clear':'frosted'))};
+document.querySelectorAll('.gl').forEach(b=>b.onclick=gls);
+$('#ed').addEventListener('input',sv);$('#ed').addEventListener('change',sv);
+$('#pp').onclick=pptx;$('#vid').onclick=record;
+$('#svp').onclick=()=>dl(new Blob([JSON.stringify({S,fx:G.fx})],{type:'application/json'}),'motion-project.json');
+$('#opn').onchange=async e=>{try{load(JSON.parse(await e.target.files[0].text()));say('Project opened. Edit it below.')}catch(x){say('That is not a Motion PPT project file.',true)}e.target.value=''};
+$('#rest').onclick=()=>{try{load(JSON.parse(localStorage.getItem('mppt')));say('Your last deck is back. Edit it below.')}catch(e){say('Nothing to restore.',true)}};
+const purge=()=>{try{const d=JSON.parse(localStorage.getItem('mppt')||'null');if(d&&(!d.t||Date.now()-d.t>3600000)){localStorage.removeItem('mppt');$('#rest').hidden=true}}catch(e){}};
+try{const d=JSON.parse(localStorage.getItem('mppt')||'null');if(d&&d.t&&Date.now()-d.t<=3600000&&ok(d.S).length)$('#rest').hidden=false;else purge()}catch(e){}
+setInterval(purge,60000);
+$('#del').onclick=()=>{try{localStorage.removeItem('mppt')}catch(e){}$('#rest').hidden=true;say('Saved data deleted from this device. It will autosave again if you keep editing.')};
+addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.card');if(c){const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')}});
+
+const TH={cine:['#0b0b0c','#2a2a2d','#f5f5f5','#ffffff'],clean:['#fafafa','#e8e8e8','#141414','#141414'],play:['#3d3d3d','#5c5c5c','#f4f4f5','#ffffff']};
+const FS={serif:'Georgia,serif',mono:'"Courier New",monospace',hand:'"Segoe Print","Comic Sans MS",cursive'};
+const wrapT=(x,t,w)=>{const o=[];let l='';for(const wd of String(t).split(' ')){const n=l?l+' '+wd:wd;if(x.measureText(n).width>w&&l){o.push(l);l=wd}else l=n}if(l)o.push(l);return o};
+const imgOf=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
+async function slideCanvas(s){
+ const W=1280,H=720,c=document.createElement('canvas');c.width=W;c.height=H;
+ const x=c.getContext('2d'),th=TH[P.dataset.t]||TH.cine,g=x.createLinearGradient(0,0,W,H);
+ g.addColorStop(0,s.bg||th[0]);g.addColorStop(1,s.bg||th[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+ const fg=s.bg?(lum(s.bg)>.45?'#141414':'#f5f5f5'):th[2],ac=s.c||th[3],ff=FS[s.f]||'system-ui,"Segoe UI",sans-serif',px=100,mw=W-2*px-(s.img?380:0);
+ x.fillStyle=fg;x.textBaseline='top';let y=90;
+ const head=(t,z)=>{x.font='800 '+z+'px '+ff;wrapT(x,t,mw).forEach(l=>{x.fillText(l,px,y);y+=z*1.15});y+=20};
+ if(s.k==='title'){y=250;head(s.h,84);x.font='400 28px '+ff;x.globalAlpha=.7;x.fillText('Made with Motion PPT',px,y);x.globalAlpha=1}
+ else{
+  head(s.h,56);
+  if(s.k==='stat'){x.fillStyle=ac;x.font='800 150px '+ff;x.fillText(((+s.n||0).toLocaleString('en-IN'))+(s.u||''),px,y);y+=180;x.fillStyle=fg;x.font='400 34px '+ff;[s.t,...(s.more||[])].forEach(t=>wrapT(x,t,mw).forEach(l=>{x.fillText(l,px,y);y+=46}))}
+  else if(s.k==='quote'){x.font='700 48px '+ff;wrapT(x,'“'+(s.i[0]||'')+'”',mw).forEach(l=>{x.fillText(l,px,y);y+=62})}
+  else{x.font='400 38px '+ff;for(const t of s.i||[]){x.fillStyle=ac;x.beginPath();x.arc(px+8,y+20,8,0,7);x.fill();x.fillStyle=fg;wrapT(x,t,mw-30).forEach(l=>{x.fillText(l,px+32,y);y+=52});y+=12}}
+ }
+ if(s.img){try{const im=await imgOf(s.img),k=Math.min(340/im.width,420/im.height);x.drawImage(im,W-px-im.width*k+40,140,im.width*k,im.height*k)}catch(e){}}
+ return c;
+}
+async function dlFormat(f){
+ const nm='motion-deck',jb=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.9)),pb=c=>new Promise(r=>c.toBlob(r,'image/png'));
+ if(f==='pdf'){await lib(L.pdflib);const d=await PDFLib.PDFDocument.create();for(const s of S){const im=await d.embedJpg(new Uint8Array(await(await jb(await slideCanvas(s))).arrayBuffer()));d.addPage([960,540]).drawImage(im,{x:0,y:0,width:960,height:540})}return[nm+'.pdf',new Blob([await d.save()],{type:'application/pdf'})]}
+ if(f==='png'){const fl=[];let i=0;for(const s of S)fl.push(['slide-'+(++i)+'.png',new Uint8Array(await(await pb(await slideCanvas(s))).arrayBuffer())]);return[nm+'-images.zip',MP.zip(fl)]}
+ if(f==='html'){const r=await fetch(location.pathname);if(!r.ok)throw 0;let h=await r.text();const data=JSON.stringify({S,fx:G.fx,th:P.dataset.t}).replace(/</g,'\\u003c');h=h.replace(/<body[^>]*>/,m=>m+'<script>window.__DECK='+data+'<\/script>');return[nm+'.html',new Blob([h],{type:'text/html'})]}
+ if(f==='docx'){const ps=[];S.forEach(s=>{ps.push({t:s.h,h:s.k==='title'?1:2});if(s.k==='stat'){ps.push({t:(+s.n||0)+(s.u||''),b:1},{t:s.t||''});(s.more||[]).forEach(t=>ps.push({t}))}else if(s.k==='quote')ps.push({t:'“'+(s.i[0]||'')+'”'});else(s.i||[]).forEach(t=>ps.push({t:'• '+t}))});return[nm+'.docx',MP.docx(ps)]}
+ const md=S.map(s=>(s.k==='title'?'# ':'## ')+s.h+(s.k==='stat'?'\n\n**'+((+s.n||0)+(s.u||''))+'** '+(s.t||'')+'\n'+(s.more||[]).map(t=>'- '+t).join('\n'):s.k==='quote'?'\n\n> '+(s.i[0]||''):s.k==='title'?'':'\n\n'+(s.i||[]).map(t=>'- '+t).join('\n'))).join('\n\n');
+ return f==='md'?[nm+'.md',new Blob([md],{type:'text/markdown'})]:[nm+'.txt',new Blob([md.replace(/^#+ /gm,'').replace(/\*\*/g,'')],{type:'text/plain'})];
+}
+$('#dlf').onclick=async()=>{try{say('Preparing your download…');const[n,b]=await dlFormat($('#fmt').value);MP.dl(b,n);say('Downloaded '+n+'.')}catch(e){say(e&&e.message==='lib'?'A tool failed to load. Check your connection and try again.':'Could not create that download. Try again.',true)}};
+if(window.__DECK){S=window.__DECK.S;G.fx=window.__DECK.fx||'rise';P.dataset.t=window.__DECK.th||'cine';openP()}
+})();
+</script>
+<script src="/ads.js" defer></script>
+</body>
+</html>

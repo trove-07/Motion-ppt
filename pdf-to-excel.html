@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF to Excel online, free | Motion PPT</title>
+<meta name="description" content="Pull table-like rows out of a PDF into Excel and CSV files. Free, in your browser, no signup.">
+<meta property="og:title" content="PDF to Excel online, free | Motion PPT">
+<style>
+:root{--ink:#3c3c3c;--mist:#f2f2f2;--sig:#666666;--line:#d9d9d9}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:400 1rem/1.55 "Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--mist);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,main{max-width:60rem;margin:0 auto;padding:1rem 1.2rem}
+header{display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:800;font-size:1.25rem;letter-spacing:-.02em;color:inherit;text-decoration:none}
+nav a{color:inherit;margin-left:1rem}
+h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.03em;margin:.5rem 0}
+#tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+#tabs button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:999px;padding:.4rem .9rem;cursor:pointer;color:inherit}
+#tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:1.4rem;display:grid;gap:1rem}
+.card h2{margin:0}.card p{margin:0}
+.drop{position:relative;display:grid;place-items:center;text-align:center;border:2px dashed #a3a3a3;border-radius:14px;padding:1.6rem 1rem;cursor:pointer;background:#f8f8f8}
+.drop:focus-within,.drop.on{border-color:var(--ink);background:#ececec}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#fl,#out{margin:0;padding-left:1.2rem}
+input[type=text]{font:inherit;width:100%;border:1px solid var(--line);border-radius:10px;padding:.6rem}
+.go{font:inherit;font-weight:700;background:var(--ink);color:#fff;border:0;border-radius:12px;padding:.8rem 1.2rem;cursor:pointer}
+.go:disabled{opacity:.6}
+#st{min-height:1.5em}.bad{color:#3c3c3c;font-weight:700}
+a{color:#1f1f1f}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+.how{margin-top:1.5rem;line-height:1.65}.how h2{font-size:1.2rem;margin:1.2rem 0 .4rem}.how p{margin:.4rem 0}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">Motion PPT</a><nav><a href="/motion.html">Motion deck</a><a href="/editor.html">Edit PDF</a></nav></header>
+<main>
+<h1>PDF to Excel</h1>
+<p>Pull table-like rows out of a PDF into Excel and CSV files. It runs in your browser, so your files are not uploaded.</p>
+<div id="tabs" role="tablist"></div>
+<section class="card">
+<h2 id="th"></h2><p id="hp"></p>
+<label class="drop" id="drop"><b>Choose files or drop them here</b><input type="file" id="f"></label>
+<ul id="fl"></ul>
+<label id="ol" hidden><span id="lt"></span><input type="text" id="op"></label>
+<button class="go" id="run" type="button">Run</button>
+<p id="st" role="status" aria-live="polite"></p>
+<ul id="out"></ul>
+</section>
+<section class="how"><h2>How to use PDF to Excel</h2><ol><li>Choose your file or files above.</li><li>Set the option if the tool shows one.</li><li>Press <b>Run</b>, then download the result.</li></ol><h2>Questions</h2><p><b>Is my file uploaded?</b> No. PDF to Excel runs inside your browser. Some tools download open-source code libraries from a public code host the first time you use them.</p><p><b>Is it free?</b> Yes. There is no signup.</p><p><b>What are the limits?</b> Up to 100 pages. Very large or complex files may be slow on a phone.</p><p><b>Is the result perfect?</b> Results are made automatically. Check them before you rely on them.</p><p><a href="/tools.html">See all PDF tools</a></p></section>
+</main>
+<footer style="max-width:60rem;margin:0 auto;padding:1rem 1.2rem;font-size:.9rem">© 2026 Motion PPT. All rights reserved. · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/terms.html#credits">Credits</a> · <a href="mailto:supportmotionppt@gmail.com">Contact</a></footer>
+<script>window.TOOL="pdf2xlsx"</script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="/common.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const{PDFDocument,degrees,StandardFonts,rgb}=PDFLib;
+const L={pdf:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',pdfw:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',zip:'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'};
+const loaded={};
+const lib=u=>loaded[u]||(loaded[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete loaded[u];no(new Error('lib'))};document.head.append(s)}));
+class U extends Error{}
+const say=(m,b)=>{$('#st').textContent=m;$('#st').className=b?'bad':''};
+const out=(n,b,t)=>[n,b,t||'application/pdf'];
+async function load(f){
+ if(f.size>5e7)throw new U('"'+f.name+'" is over 50 MB.');
+ try{return await PDFDocument.load(await f.arrayBuffer())}
+ catch(e){throw new U(/encrypt/i.test(e.message)?'"'+f.name+'" is password protected. Remove the password first, then try again.':'"'+f.name+'" could not be read. It may be damaged.')}
+}
+function ranges(s,n){
+ const r=[];
+ for(const p of s.split(',')){
+  const t=p.trim();if(!t)continue;
+  const m=t.match(/^(\d+)$/)||t.match(/^(\d*)-(\d*)$/);
+  if(!m)throw new U('Could not read "'+t+'". Use numbers like 1-3,5.');
+  const a=m[1]===''?1:+m[1],b=m[2]===undefined?a:(+m[2]||n);
+  if(a<1||b>n||a>b)throw new U('Pages must be between 1 and '+n+' (in "'+t+'").');
+  for(let i=a;i<=b;i++)r.push(i-1);
+ }
+ if(!r.length)throw new U('Type the pages first.');
+ return r;
+}
+async function copy(s,idx){const d=await PDFDocument.create();(await d.copyPages(s,idx)).forEach(p=>d.addPage(p));return d.save()}
+async function merge(fs){
+ if(fs.length<2)throw new U('Choose at least two PDFs.');
+ const d=await PDFDocument.create();
+ for(const f of fs){const s=await load(f);(await d.copyPages(s,s.getPageIndices())).forEach(p=>d.addPage(p))}
+ return[out('merged.pdf',await d.save())];
+}
+async function split(fs,o){
+ const s=await load(fs[0]),n=s.getPageCount(),res=[];let i=0;
+ for(const g of o.split(','))res.push(out('part-'+(++i)+'.pdf',await copy(s,ranges(g,n))));
+ return res;
+}
+async function pick(fs,o,keep){
+ const s=await load(fs[0]),r=ranges(o,s.getPageCount()),idx=keep?r:s.getPageIndices().filter(i=>!r.includes(i));
+ if(!idx.length)throw new U('That would remove every page.');
+ return[out(keep?'extracted.pdf':'pages-removed.pdf',await copy(s,idx))];
+}
+async function rotate(fs,o){
+ const a=parseInt(o,10);if(![90,180,270].includes(a))throw new U('Type 90, 180 or 270.');
+ const s=await load(fs[0]);
+ s.getPages().forEach(p=>p.setRotation(degrees((p.getRotation().angle+a)%360)));
+ return[out('rotated.pdf',await s.save())];
+}
+async function numbers(fs){
+ const s=await load(fs[0]),f=await s.embedFont(StandardFonts.Helvetica),ps=s.getPages();
+ ps.forEach((p,i)=>{const t=(i+1)+' / '+ps.length,w=f.widthOfTextAtSize(t,10);p.drawText(t,{x:(p.getWidth()-w)/2,y:18,size:10,font:f,color:rgb(.3,.3,.3)})});
+ return[out('numbered.pdf',await s.save())];
+}
+async function mark(fs,o){
+ const t=(o||'').trim();if(!t)throw new U('Type the watermark text.');
+ const s=await load(fs[0]),f=await s.embedFont(StandardFonts.HelveticaBold);
+ s.getPages().forEach(p=>{
+  const sz=Math.min(64,Math.min(p.getWidth(),p.getHeight())*1.2/Math.max(t.length*.6,1)),k=.3536*f.widthOfTextAtSize(t,sz);
+  p.drawText(t,{x:p.getWidth()/2-k,y:p.getHeight()/2-k,size:sz,font:f,rotate:degrees(45),opacity:.25,color:rgb(.4,.4,.4)});
+ });
+ return[out('watermarked.pdf',await s.save())];
+}
+async function img2pdf(fs){
+ const d=await PDFDocument.create();
+ for(const f of fs){
+  if(f.size>5e7)throw new U('"'+f.name+'" is over 50 MB.');
+  const buf=new Uint8Array(await f.arrayBuffer());let img;
+  if(f.type==='image/jpeg')img=await d.embedJpg(buf);
+  else if(f.type==='image/png')img=await d.embedPng(buf);
+  else{
+   const bm=await createImageBitmap(f),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;
+   c.getContext('2d').drawImage(bm,0,0);
+   img=await d.embedJpg(new Uint8Array(await(await new Promise(r=>c.toBlob(r,'image/jpeg',.92))).arrayBuffer()));
+  }
+  const k=Math.min(1,842/Math.max(img.width,img.height)),p=d.addPage([img.width*k,img.height*k]);
+  p.drawImage(img,{x:0,y:0,width:img.width*k,height:img.height*k});
+ }
+ return[out('images.pdf',await d.save())];
+}
+async function pdf2jpg(fs,o,png){
+ if(fs[0].size>5e7)throw new U('That file is over 50 MB.');
+ await lib(L.pdf);await lib(L.pdfw);
+ const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await fs[0].arrayBuffer()),isEvalSupported:false}).promise,n=Math.min(pdf.numPages,50),res=[];
+ for(let i=1;i<=n;i++){
+  say('Page '+i+' of '+n+'…');
+  const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas'),x=c.getContext('2d');
+  c.width=vp.width;c.height=vp.height;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  await pg.render({canvasContext:x,viewport:vp}).promise;
+  res.push(out('page-'+i+(png?'.png':'.jpg'),await new Promise(r=>c.toBlob(r,png?'image/png':'image/jpeg',.9)),png?'image/png':'image/jpeg'));
+ }
+ return res;
+}
+
+L.ppt='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+L.mam='https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js';
+L.tess='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const TD='https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0';
+const DOCXT='application/vnd.openxmlformats-officedocument.wordprocessingml.document',XLSXT='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',PPTXT='application/vnd.openxmlformats-officedocument.presentationml.presentation';
+const enc=new TextEncoder(),med=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]||0};
+const lineT=r=>r.map(i=>i.t).join(' ').replace(/\s+/g,' ').trim(),lineH=r=>Math.max(...r.map(i=>i.h));
+async function pdfDoc(f){
+ if(f.size>5e7)throw new U('"'+f.name+'" is over 50 MB.');
+ await lib(L.pdf);await lib(L.pdfw);
+ try{return await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise}
+ catch(e){throw new U(e.name==='PasswordException'?'"'+f.name+'" is password protected.':'"'+f.name+'" could not be read. It may be damaged.')}
+}
+async function rows(f,max=100){
+ const d=await pdfDoc(f),n=Math.min(d.numPages,max),pg=[];
+ for(let p=1;p<=n;p++){
+  say('Reading page '+p+' of '+n+'…');
+  const tc=await(await d.getPage(p)).getTextContent(),m=new Map();
+  for(const it of tc.items){if(!it.str.trim())continue;const y=Math.round(it.transform[5]/4),r=m.get(y)||[];r.push({x:it.transform[4],t:it.str,h:Math.abs(it.transform[3])||it.height||10});m.set(y,r)}
+  pg.push([...m.entries()].sort((a,b)=>b[0]-a[0]).map(e=>e[1].sort((a,b)=>a.x-b.x)));
+ }
+ return pg;
+}
+async function canvasOf(pg,scale){const vp=pg.getViewport({scale}),c=document.createElement('canvas'),x=c.getContext('2d');c.width=vp.width;c.height=vp.height;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;return c}
+const jpg=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q)).then(b=>b.arrayBuffer()).then(b=>new Uint8Array(b));
+async function pdf2txt(fs){const t=(await rows(fs[0])).map(p=>p.map(lineT).join('\n')).join('\n\n').trim();if(!t)throw new U('No selectable text. This looks like a scan, so use an OCR tool.');return[out('document.txt',enc.encode(t),'text/plain')]}
+async function pdf2docx(fs){
+ const pg=await rows(fs[0]),all=pg.flat();
+ if(!all.length)throw new U('No selectable text. This looks like a scan, so use "OCR to Word".');
+ const m=med(all.map(lineH)),ps=[];
+ for(const p of pg){let cur='';for(const r of p){const t=lineT(r),h=lineH(r)>m*1.25&&t.length<90;if(h){if(cur)ps.push({t:cur});cur='';ps.push({t,h:2})}else{cur+=(cur?' ':'')+t;if(/[.!?:]$/.test(t)){ps.push({t:cur});cur=''}}}if(cur)ps.push({t:cur})}
+ return[out('document.docx',MP.docx(ps),DOCXT)];
+}
+async function docx2pdf(fs){
+ if(fs[0].size>5e7)throw new U('That file is over 50 MB.');
+ await lib(L.mam);let r;
+ try{r=await mammoth.convertToHtml({arrayBuffer:await fs[0].arrayBuffer()})}catch(e){throw new U('That Word file could not be read. Use a .docx file.')}
+ const d=new DOMParser().parseFromString(r.value,'text/html'),items=[];
+ d.body.querySelectorAll('h1,h2,h3,h4,p,li,tr').forEach(n=>{const t=n.tagName==='TR'?[...n.cells].map(c=>c.textContent.trim()).join('   '):n.textContent.trim();if(t)items.push({t:n.tagName==='LI'?'• '+t:t,h:/^H/.test(n.tagName)?+n.tagName[1]:0})});
+ if(!items.length)throw new U('No text was found in that Word file.');
+ const pdf=await PDFDocument.create(),f=await pdf.embedFont(StandardFonts.Helvetica),fb=await pdf.embedFont(StandardFonts.HelveticaBold);
+ let pg=pdf.addPage([595,842]),y=790;const clean=s=>s.replace(/[^\x20-\x7E\u00A0-\u00FF]/g,'?');
+ for(const it of items){
+  const sz=it.h?[0,20,16,14,12][it.h]:11,fo=it.h?fb:f;let line='';
+  const flush=()=>{if(y<60){pg=pdf.addPage([595,842]);y=790}pg.drawText(line,{x:50,y,size:sz,font:fo});y-=sz*1.4;line=''};
+  for(const w of clean(it.t).split(' ')){const t=line?line+' '+w:w;if(fo.widthOfTextAtSize(t,sz)>495&&line){flush();line=w}else line=t}
+  if(line)flush();y-=it.h?6:4;
+ }
+ return[out('document.pdf',await pdf.save())];
+}
+async function txt2pdf(fs){
+ const t=new TextDecoder().decode(await fs[0].arrayBuffer()).replace(/\r/g,'');if(!t.trim())throw new U('That file is empty.');
+ const pdf=await PDFDocument.create(),f=await pdf.embedFont(StandardFonts.Helvetica);let pg=pdf.addPage([595,842]),y=790;
+ const clean=s=>s.replace(/\t/g,'    ').replace(/[^\x20-\x7E\u00A0-\u00FF]/g,'?');
+ for(const raw of t.split('\n')){
+  if(!raw.trim()){y-=15;continue}
+  let line='';const flush=()=>{if(y<60){pg=pdf.addPage([595,842]);y=790}pg.drawText(line,{x:50,y,size:11,font:f});y-=15;line=''};
+  for(const w of clean(raw).split(' ')){const x=line?line+' '+w:w;if(f.widthOfTextAtSize(x,11)>495&&line){flush();line=w}else line=x}
+  if(line)flush();
+ }
+ return[out('text.pdf',await pdf.save())];
+}
+async function pdf2ppt(fs){
+ const d=await pdfDoc(fs[0]),n=Math.min(d.numPages,60);await lib(L.ppt);
+ const p=new PptxGenJS(),v=(await d.getPage(1)).getViewport({scale:1}),W=v.width/72,H=v.height/72;
+ p.defineLayout({name:'PG',width:W,height:H});p.layout='PG';
+ for(let i=1;i<=n;i++){say('Slide '+i+' of '+n+'…');const c=await canvasOf(await d.getPage(i),1.6);p.addSlide().addImage({data:c.toDataURL('image/jpeg',.85).replace(/^data:/,''),x:0,y:0,w:W,h:H})}
+ return[out('slides.pptx',await p.write({outputType:'blob'}),PPTXT)];
+}
+async function pdf2xlsx(fs){
+ const pg=await rows(fs[0]),data=[];
+ for(const p of pg)for(const r of p){
+  const cells=[];let cur=r[0].t,last=r[0];
+  for(const it of r.slice(1)){if(it.x-(last.x+last.t.length*last.h*.5)>last.h*.8){cells.push(cur);cur=it.t}else cur+=' '+it.t;last=it}
+  cells.push(cur);data.push(cells.map(c=>{const t=c.trim(),n=t.replace(/,/g,'');return/^-?\d+(\.\d+)?$/.test(n)?+n:t}));
+ }
+ if(!data.length)throw new U('No selectable text. This looks like a scan, so use an OCR tool first.');
+ const csv='\ufeff'+data.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+ return[out('table.xlsx',MP.xlsx(data),XLSXT),out('table.csv',enc.encode(csv),'text/csv')];
+}
+async function compare(fs){
+ if(fs.length!==2)throw new U('Choose exactly two PDFs.');
+ const A=(await rows(fs[0])).flat().map(lineT),B=(await rows(fs[1])).flat().map(lineT);
+ if(A.length>2500||B.length>2500)throw new U('These files are too long to compare here (limit about 2,500 lines).');
+ const m=A.length,n=B.length,D=Array.from({length:m+1},()=>new Uint16Array(n+1));
+ for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)D[i][j]=A[i]===B[j]?D[i+1][j+1]+1:Math.max(D[i+1][j],D[i][j+1]);
+ let i=0,j=0;const o=['Comparing "'+fs[0].name+'" (-) with "'+fs[1].name+'" (+)',''];
+ while(i<m&&j<n){if(A[i]===B[j]){i++;j++}else if(D[i+1][j]>=D[i][j+1])o.push('- '+A[i++]);else o.push('+ '+B[j++])}
+ while(i<m)o.push('- '+A[i++]);while(j<n)o.push('+ '+B[j++]);
+ if(o.length===2)o.push('No differences in the text.');
+ return[out('differences.txt',enc.encode(o.join('\n')),'text/plain')];
+}
+async function crop(fs,o){
+ const v=(o||'').split(',').map(x=>parseFloat(x));
+ if(v.length!==4||v.some(x=>!(x>=0&&x<45)))throw new U('Type four numbers from 0 to 44: top,right,bottom,left (percent).');
+ const s=await load(fs[0]);
+ s.getPages().forEach(p=>{const w=p.getWidth(),h=p.getHeight(),[t,r,b,l]=v.map((x,i)=>x/100*(i%2?w:h));p.setCropBox(l,b,w-l-r,h-t-b)});
+ return[out('cropped.pdf',await s.save())];
+}
+async function compress(fs,o){
+ const q={low:[1,.5],medium:[1.3,.65],high:[1.7,.8]}[(o||'medium').trim().toLowerCase()];
+ if(!q)throw new U('Type low, medium or high.');
+ const d=await pdfDoc(fs[0]),n=Math.min(d.numPages,100),r=await PDFDocument.create();
+ for(let i=1;i<=n;i++){say('Page '+i+' of '+n+'…');const pg=await d.getPage(i),b=pg.getViewport({scale:1}),im=await r.embedJpg(await jpg(await canvasOf(pg,q[0]),q[1]));r.addPage([b.width,b.height]).drawImage(im,{x:0,y:0,width:b.width,height:b.height})}
+ const bytes=await r.save();
+ if(bytes.length>=fs[0].size)say('Note: the result is not smaller than the original. Try a lower setting.');
+ return[out('compressed.pdf',bytes)];
+}
+async function repair(fs){
+ if(fs[0].size>5e7)throw new U('That file is over 50 MB.');
+ let s;try{s=await PDFDocument.load(await fs[0].arrayBuffer(),{throwOnInvalidObject:false})}catch(e){throw new U('This file is too damaged to repair here, or it is password protected.')}
+ const d=await PDFDocument.create();(await d.copyPages(s,s.getPageIndices())).forEach(p=>d.addPage(p));
+ return[out('repaired.pdf',await d.save())];
+}
+async function meta(fs){
+ let s;try{s=await PDFDocument.load(await fs[0].arrayBuffer(),{updateMetadata:false})}catch(e){throw new U('That PDF could not be read.')}
+ s.setTitle('');s.setAuthor('');s.setSubject('');s.setKeywords([]);s.setProducer('');s.setCreator('');
+ return[out('no-metadata.pdf',await s.save())];
+}
+async function ocr(fs,o,mode){
+ await lib(L.tess);const lang=/hin/i.test(o||'')?'eng+hin':'eng',imgs=[];
+ for(const f of fs){
+  if(f.size>5e7)throw new U('"'+f.name+'" is over 50 MB.');
+  if(/\.pdf$/i.test(f.name)){const d=await pdfDoc(f),n=Math.min(d.numPages,20);for(let i=1;i<=n;i++){say('Preparing page '+i+' of '+n+'…');imgs.push(await canvasOf(await d.getPage(i),2))}}
+  else imgs.push(f);
+ }
+ if(!imgs.length)throw new U('Choose a PDF or an image.');
+ say('Loading the text-reading engine. The first time, this downloads about 10 MB…');
+ const w=await Tesseract.createWorker(lang,1,{langPath:TD,logger:m=>{if(m.status==='recognizing text')say('Reading text… '+Math.round(m.progress*100)+'%')}}),texts=[],pdfs=[];
+ try{for(let i=0;i<imgs.length;i++){say('Reading page '+(i+1)+' of '+imgs.length+'…');const{data}=await w.recognize(imgs[i],{},mode==='pdf'?{pdf:true}:{});texts.push(data.text);if(mode==='pdf')pdfs.push(new Uint8Array(data.pdf))}}
+ finally{await w.terminate()}
+ const text=texts.join('\n\n').trim();
+ if(!text&&mode!=='pdf')throw new U('No text was found. Try a clearer or higher-quality scan.');
+ if(mode==='txt')return[out('ocr.txt',enc.encode(text),'text/plain')];
+ if(mode==='docx')return[out('ocr.docx',MP.docx(text.split(/\n\s*\n/).map(t=>({t:t.replace(/\s*\n\s*/g,' ').trim()})).filter(p=>p.t)),DOCXT)];
+ const d=await PDFDocument.create();for(const b of pdfs){const s=await PDFDocument.load(b);(await d.copyPages(s,s.getPageIndices())).forEach(p=>d.addPage(p))}
+ return[out('searchable.pdf',await d.save())];
+}
+const T={
+ merge:{n:'Merge PDF',h:'Join two or more PDFs into one, in the order you choose them.',a:'.pdf',m:1,f:merge},
+ split:{n:'Split PDF',h:'Cut one PDF into parts. Each range you type becomes its own file.',a:'.pdf',l:'Page ranges, separated by commas',o:'1-3,4,5-8',f:split},
+ extract:{n:'Extract or reorder pages',h:'Keep only the pages you list, in the order you type them.',a:'.pdf',l:'Pages to keep',o:'3,1,2',f:(f,o)=>pick(f,o,1)},
+ remove:{n:'Remove pages',h:'Delete the pages you list.',a:'.pdf',l:'Pages to remove',o:'2,5-6',f:(f,o)=>pick(f,o,0)},
+ rotate:{n:'Rotate PDF',h:'Turn every page clockwise.',a:'.pdf',l:'Degrees (90, 180 or 270)',o:'90',f:rotate},
+ numbers:{n:'Add page numbers',h:'Adds numbers like "1 / 10" at the bottom of every page.',a:'.pdf',f:numbers},
+ mark:{n:'Add watermark',h:'Stamps diagonal text on every page. English letters only for now.',a:'.pdf',l:'Watermark text',o:'CONFIDENTIAL',f:mark},
+ img2pdf:{n:'Image to PDF',h:'Turn JPG, PNG or WebP images into one PDF, in the order you choose them.',a:'image/*',m:1,f:img2pdf},
+ pdf2jpg:{n:'PDF to JPG',h:'Turns each page (up to 50) into a JPG image.',a:'.pdf',f:pdf2jpg},
+ edit:{n:'Edit PDF',href:'/editor.html'},
+ pdf2txt:{n:'PDF to text',h:'Copies the text out of a PDF into a .txt file.',a:'.pdf',f:pdf2txt},
+ pdf2docx:{n:'PDF to Word',h:'Makes an editable Word file from the text of a PDF. Headings and paragraphs are kept. Images, tables and exact layout are not. For scans, use OCR to Word.',a:'.pdf',f:pdf2docx},
+ docx2pdf:{n:'Word to PDF',h:'Makes a PDF from the text, headings, lists and tables of a .docx file. Images and exact layout are not kept. English letters only for now.',a:'.docx',f:docx2pdf},
+ pdf2ppt:{n:'PDF to PowerPoint',h:'Makes a PowerPoint with each PDF page as a slide image (up to 60 pages). The slides look exactly like the pages but the text is not editable.',a:'.pdf',f:pdf2ppt},
+ pdf2xlsx:{n:'PDF to Excel',h:'Finds table-like rows in a PDF and saves them as .xlsx and .csv. Works best on simple tables with selectable text.',a:'.pdf',f:pdf2xlsx},
+ pdf2png:{n:'PDF to PNG',h:'Turns each page (up to 50) into a PNG image.',a:'.pdf',f:(f,o)=>pdf2jpg(f,o,1)},
+ txt2pdf:{n:'Text to PDF',h:'Makes a PDF from a .txt file. English letters only for now.',a:'.txt,.md',f:txt2pdf},
+ scan:{n:'Scan to PDF',h:'On a phone, take photos of your pages. On a computer, choose images. They become one PDF.',a:'image/*',m:1,cap:1,f:img2pdf},
+ compare:{n:'Compare PDF',h:'Choose two PDFs. You get a text file listing lines that were removed (-) and added (+).',a:'.pdf',m:1,f:compare},
+ crop:{n:'Crop PDF',h:'Trims the margins of every page by a percentage.',a:'.pdf',l:'Percent to trim: top,right,bottom,left',o:'5,5,5,5',f:crop},
+ compress:{n:'Compress PDF',h:'Makes the file smaller by turning each page into a compressed image. Text stops being selectable.',a:'.pdf',l:'Level: low, medium or high',o:'medium',f:compress},
+ repair:{n:'Repair PDF',h:'Tries to rebuild a PDF that will not open. It cannot recover content that is truly lost.',a:'.pdf',f:repair},
+ meta:{n:'Remove metadata',h:'Clears the title, author, subject, keywords and creator fields.',a:'.pdf',f:meta},
+ ocrtxt:{n:'OCR to text',h:'Reads the text in a scanned PDF or image and gives you a .txt file. The first use downloads the reading engine (about 10 MB).',a:'.pdf,image/*',m:1,l:'Language: English or English + Hindi',o:'English',f:(f,o)=>ocr(f,o,'txt')},
+ ocrdocx:{n:'OCR to Word',h:'Reads the text in a scanned PDF or image and gives you an editable Word file.',a:'.pdf,image/*',m:1,l:'Language: English or English + Hindi',o:'English',f:(f,o)=>ocr(f,o,'docx')},
+ ocrpdf:{n:'Searchable PDF (OCR)',h:'Makes a scanned PDF searchable and selectable by adding an invisible text layer.',a:'.pdf,image/*',m:1,l:'Language: English or English + Hindi',o:'English',f:(f,o)=>ocr(f,o,'pdf')}
+};
+let cur='merge';
+function pick_(k){
+ cur=T[k]?k:'merge';const t=T[cur];
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===cur));
+ $('#th').textContent=t.n;$('#hp').textContent=t.h||'';
+ const f=$('#f');f.value='';f.accept=t.a;f.multiple=!!t.m;f.removeAttribute('capture');if(t.cap)f.setAttribute('capture','environment');
+ $('#fl').replaceChildren();$('#out').replaceChildren();say('');
+ $('#ol').hidden=t.o===undefined;if(t.o!==undefined){$('#lt').textContent=t.l+' ';$('#op').value=t.o}
+ document.title=t.n+' free online | Motion PPT';
+}
+Object.keys(T).forEach(k=>{const b=document.createElement('button');b.type='button';b.role='tab';b.dataset.k=k;b.textContent=T[k].n;b.onclick=()=>{if(T[k].href)location.href=T[k].href;else location.hash=k};$('#tabs').append(b)});
+addEventListener('hashchange',()=>pick_(location.hash.slice(1)));
+$('#f').onchange=()=>{const ul=$('#fl');ul.replaceChildren();[...$('#f').files].forEach(f=>{const li=document.createElement('li');li.textContent=f.name;ul.append(li)})};
+const drop=$('#drop');
+['dragenter','dragover'].forEach(v=>drop.addEventListener(v,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(v=>drop.addEventListener(v,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length){$('#f').files=e.dataTransfer.files;$('#f').onchange()}});
+function link(n,b,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:m}));a.download=n;a.textContent='Download '+n;const li=document.createElement('li');li.append(a);return li}
+$('#run').onclick=async()=>{
+ const btn=$('#run'),fs=[...$('#f').files];btn.disabled=true;$('#out').replaceChildren();
+ try{
+  if(!fs.length)throw new U('Choose a file first.');
+  say('Working…');
+  const res=await T[cur].f(fs,$('#op').value);
+  res.forEach(([n,b,m])=>$('#out').append(link(n,b,m)));
+  if(res.length>1){
+   const li=document.createElement('li'),z=document.createElement('button');z.type='button';z.className='go';z.textContent='Download all as ZIP';
+   z.onclick=async()=>{try{await lib(L.zip);const zip=new JSZip();res.forEach(([n,b])=>zip.file(n,b));const a=document.createElement('a');a.href=URL.createObjectURL(await zip.generateAsync({type:'blob'}));a.download='motion-ppt-files.zip';a.click()}catch(e){say('Could not make the ZIP.',1)}};
+   li.append(z);$('#out').prepend(li);
+  }
+  say('Done. Your files were not uploaded.');
+ }catch(e){
+  say(e instanceof U?e.message:e.message==='lib'?'A tool failed to load. Check your connection and try again.':/WinAnsi/.test(e.message)?'That text has letters the standard font cannot draw. Use English letters.':'Could not process that file. It may be damaged or unsupported.',true);
+ }finally{btn.disabled=false}
+};
+pick_(window.TOOL||location.hash.slice(1));
+})();
+</script>
+<script src="/ads.js" defer></script>
+</body>
+</html>
